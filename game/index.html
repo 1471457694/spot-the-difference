@@ -74,7 +74,7 @@
   <div class="boards">
     <div class="boardWrap">
       <div class="boardLabel">ORIGINAL</div>
-      <canvas id="left" width="520" height="380"></canvas>
+      <canvas id="left" width="520" height="380" role="img" aria-label="Original picture"></canvas>
     </div>
     <div class="boardWrap">
       <div class="boardLabel">SPOT THE CHANGES</div>
@@ -82,7 +82,7 @@
     </div>
   </div>
 
-  <div class="msg" id="msg">Click a spot that looks different. Wrong clicks cost 5 points.</div>
+  <div class="msg" id="msg" role="status" aria-live="polite">Click a spot that looks different. Wrong clicks cost 5 points.</div>
 
   <div class="controls">
     <button id="hintBtn">💡 Hint</button>
@@ -301,9 +301,15 @@ function startLevel(i){
   $('nextBtn').disabled = true;
   $('msg').textContent = 'Level ' + LEVELS[i].name + ' — find ' + LEVELS[i].diffs.length + ' differences!';
   clearInterval(timerId);
-  timerId = setInterval(()=>{ if(playing){ seconds++; $('timer').textContent = fmt(seconds); } }, 1000);
+  timerId = setInterval(()=>{ if(playing && !document.hidden){ seconds++; $('timer').textContent = fmt(seconds); } }, 1000);
   drawAll();
 }
+
+// Keep the clock fair: switching away from the tab pauses the timer instead of
+// silently eating the player's time bonus.
+document.addEventListener('visibilitychange', ()=>{
+  if(playing) $('msg').textContent = document.hidden ? 'Paused — timer held while the tab is hidden.' : 'Back to it — timer running.';
+});
 
 function onClick(e){
   if(!playing) return;
