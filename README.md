@@ -2,7 +2,7 @@
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/1471457694/spot-the-difference/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/1471457694/spot-the-difference/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 
-# Spot the Difference — Cozy Worlds
+# Spot the Difference — Cozy Worlds Deluxe
 
 A spot-the-difference game built for the make.fun "best spot the difference game" bounty.
 
@@ -14,12 +14,18 @@ Open `game/index.html` in a desktop browser (works offline, no build step), or s
 node serve.ts   # then open http://localhost:8080
 ```
 
-Find every difference between the two pictures. Three hand-drawn canvas scenes
-(Garden, Cozy Room, Night Sky) with 5–7 differences each.
+Find every difference between the two pictures. Eight hand-drawn animated
+canvas worlds (Garden, Cozy Room, Night Camp, Seaside, Autumn Park, Winter
+Cabin, Market Street, Space Voyage) with 5–10 differences each — colour
+swaps, moved characters, missing objects, day/night flips and more.
 
-- **Mouse:** click a spot that looks different
-- **Keyboard:** arrow keys move the crosshair, Enter/Space selects, H = hint, R = restart
-- Wrong clicks cost 5 points; hints cost 10; finishing fast earns a time bonus
+- **Mouse:** click a spot that looks different (either picture works)
+- **Keyboard:** arrow keys move the ring, Enter/Space selects, H = hint,
+  M = magnifier zoom lens, R = restart
+- Streak multiplier (up to ×5), particle bursts, star ratings saved per
+  level, hints cost 30 points, finishing fast earns a time bonus
+- Fully accessible: live-region announcements, pause-on-tab-switch timer,
+  sound toggle
 
 ## Entry build
 
