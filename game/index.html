@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spot the Difference — Cozy Worlds</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #1d2b53 0%, #29366f 55%, #3b5dc9 100%);
+    color: #f4f4f4; min-height: 100vh; padding: 16px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: clamp(22px, 4vw, 34px); letter-spacing: .5px; margin: 6px 0 2px; }
+  .sub { color: #a8c0ff; font-size: 14px; margin-bottom: 12px; }
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-bottom: 12px; font-size: 15px;
+  }
+  .chip {
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px; padding: 6px 14px; min-width: 110px; text-align: center;
+  }
+  .chip b { color: #ffcd75; }
+  .boards {
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; width: 100%;
+    max-width: 1080px;
+  }
+  .boardWrap { flex: 1 1 320px; max-width: 530px; }
+  .boardLabel { text-align: center; font-size: 13px; color: #cdd9ff; margin-bottom: 5px; letter-spacing: 1px; }
+  canvas {
+    width: 100%; height: auto; display: block; border-radius: 12px;
+    border: 3px solid rgba(255,255,255,.35); cursor: crosshair; background: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .controls { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font-size: 15px; padding: 9px 20px; border-radius: 999px; border: none; cursor: pointer;
+    background: #ffcd75; color: #1d2b53; font-weight: 700; transition: transform .08s, background .15s;
+  }
+  button:hover { background: #ffe29a; transform: translateY(-1px); }
+  button.secondary { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.4); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .msg { min-height: 24px; margin-top: 10px; font-size: 15px; color: #ffcd75; text-align: center; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(10,16,40,.78); display: none;
+    align-items: center; justify-content: center; z-index: 10; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: #fff; color: #1d2b53; border-radius: 16px; padding: 28px 30px; max-width: 420px;
+    text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .card h2 { font-size: 26px; margin-bottom: 8px; }
+  .card p { font-size: 15px; line-height: 1.55; margin-bottom: 6px; color: #3a4670; }
+  .card .big { font-size: 20px; font-weight: 800; color: #1d2b53; }
+  footer { margin-top: 16px; font-size: 12px; color: #8fa5e8; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>🔍 Spot the Difference</h1>
+  <div class="sub">Cozy Worlds · Find every difference · Mouse or keyboard (arrows + Enter, H = hint)</div>
+
+  <div class="hud">
+    <div class="chip">Level <b id="levelName">1 · Garden</b></div>
+    <div class="chip">Found <b id="foundCount">0 / 5</b></div>
+    <div class="chip">Remaining <b id="remainCount">5</b></div>
+    <div class="chip">Time <b id="timer">0:00</b></div>
+    <div class="chip">Score <b id="score">0</b></div>
+    <div class="chip">Hints <b id="hintsLeft">3</b></div>
+  </div>
+
+  <div class="boards">
+    <div class="boardWrap">
+      <div class="boardLabel">ORIGINAL</div>
+      <canvas id="left" width="520" height="380"></canvas>
+    </div>
+    <div class="boardWrap">
+      <div class="boardLabel">SPOT THE CHANGES</div>
+      <canvas id="right" width="520" height="380"></canvas>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">Click a spot that looks different. Wrong clicks cost 5 points.</div>
+
+  <div class="controls">
+    <button id="hintBtn">💡 Hint</button>
+    <button id="restartBtn" class="secondary">↻ Restart level</button>
+    <button id="nextBtn" class="secondary" disabled>Next level →</button>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h2 id="ovTitle">Level complete! 🎉</h2>
+      <p id="ovText"></p>
+      <p class="big" id="ovScore"></p>
+      <button id="ovBtn">Continue</button>
+    </div>
+  </div>
+
+  <footer>Built with HTML5 Canvas · 3 levels · Works on desktop &amp; mobile</footer>
+
+<script>
+"use strict";
+const W = 520, H = 380;
+const left = document.getElementById('left'), right = document.getElementById('right');
+const lctx = left.getContext('2d'), rctx = right.getContext('2d');
+const $ = id => document.getElementById(id);
+
+/* ---------- drawing helpers ---------- */
+function circle(c,x,y,r,fill){ c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=fill; c.fill(); }
+function ellipse(c,x,y,rx,ry,fill){ c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fillStyle=fill; c.fill(); }
+function rect(c,x,y,w,h,fill){ c.fillStyle=fill; c.fillRect(x,y,w,h); }
+function tri(c,x1,y1,x2,y2,x3,y3,fill){ c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.lineTo(x3,y3); c.closePath(); c.fillStyle=fill; c.fill(); }
+function line(c,x1,y1,x2,y2,color,w){ c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.strokeStyle=color; c.lineWidth=w||3; c.stroke(); }
+function star(c,x,y,r,fill){ c.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rad=i%2?r*.45:r; const px=x+Math.cos(a)*rad, py=y+Math.sin(a)*rad; i?c.lineTo(px,py):c.moveTo(px,py);} c.closePath(); c.fillStyle=fill; c.fill(); }
+function flower(c,x,y,petal,center){ for(let i=0;i<5;i++){ const a=i*Math.PI*2/5; circle(c,x+Math.cos(a)*7,y+Math.sin(a)*7,6,petal);} circle(c,x,y,4.5,center); }
+function cloud(c,x,y,s,fill){ ellipse(c,x,y,34*s,15*s,fill); ellipse(c,x-22*s,y+4*s,22*s,11*s,fill); ellipse(c,x+24*s,y+4*s,24*s,12*s,fill); }
+
+/* ---------- level scenes ----------
+   Each scene draws objects. `d` is a Set of difference ids active on the RIGHT board.
+   Every difference id also has a hotspot {x,y,r} used for click detection. */
+const LEVELS = [
+{
+  name: "1 · Garden",
+  diffs: [
+    {id:'sun',     x:452, y:56,  r:34},
+    {id:'cloud',   x:120, y:58,  r:36},
+    {id:'flower',  x:96,  y:322, r:20},
+    {id:'apple',   x:392, y:196, r:18},
+    {id:'bird',    x:250, y:96,  r:22},
+  ],
+  draw(c, d){
+    rect(c,0,0,W,H,'#aee3ff');
+    circle(c,452,56,30, d.has('sun') ? '#ffd93d' : '#ffb703');
+    if(!d.has('cloud')) cloud(c,120,58,1,'#ffffff');
+    cloud(c,300,44,.8,'#ffffff');
+    rect(c,0,268,W,H-268,'#7ec850');
+    ellipse(c,120,300,150,26,'#95d95e'); ellipse(c,420,320,140,24,'#95d95e');
+    // tree
+    rect(c,382,196,18,86,'#8b5a2b');
+    circle(c,391,168,52,'#3e9c35'); circle(c,352,190,34,'#4cb944'); circle(c,430,190,34,'#4cb944');
+    circle(c,368,158,7,'#e63946'); circle(c,414,150,7,'#e63946'); circle(c,391,182,7,'#e63946');
+    if(!d.has('apple')) circle(c,392,196,7,'#e63946');
+    // house
+    rect(c,60,180,120,92,'#fff3d6'); tri(c,48,182,192,182,120,124,'#c1443c');
+    rect(c,104,222,32,50,'#8b5a2b'); circle(c,129,248,3,'#ffcd75');
+    rect(c,72,196,24,24,'#8ecae6'); rect(c,144,196,24,24,'#8ecae6');
+    // flowers & path
+    flower(c,96,322,'#ff8fab','#ffe45e'); flower(c,150,338,'#c77dff','#ffe45e');
+    flower(c,470,300,'#ff8fab','#ffe45e'); flower(c,250,344,'#ff9770','#ffe45e');
+    if(d.has('flower')) flower(c,96,322,'#4cc9f0','#ffe45e');
+    ellipse(c,120,300,26,7,'#e8dcc3'); ellipse(c,140,330,30,8,'#e8dcc3'); ellipse(c,160,358,34,9,'#e8dcc3');
+    // bird
+    if(!d.has('bird')){ ellipse(c,250,96,14,9,'#4361ee'); circle(c,262,90,6,'#4361ee'); tri(c,268,90,276,93,268,96,'#ffb703'); }
+    // fence
+    for(let i=0;i<6;i++) rect(c,215+i*26,252,8,26,'#ffffff');
+    rect(c,212,260,150,5,'#ffffff');
+  }
+},
+{
+  name: "2 · Cozy Room",
+  diffs: [
+    {id:'lamp',    x:70,  y:120, r:30},
+    {id:'clock',   x:452, y:86,  r:26},
+    {id:'book',    x:427, y:221, r:20},
+    {id:'cat',     x:330, y:316, r:26},
+    {id:'plant',   x:470, y:150, r:26},
+    {id:'rug',     x:200, y:330, r:34},
+  ],
+  draw(c, d){
+    rect(c,0,0,W,H,'#ffe8d6'); rect(c,0,300,W,80,'#c68b59');
+    // window
+    rect(c,180,40,150,140,'#aee3ff'); rect(c,180,40,150,10,'#8b5a2b'); rect(c,180,170,150,10,'#8b5a2b');
+    rect(c,180,40,10,140,'#8b5a2b'); rect(c,320,40,10,140,'#8b5a2b'); rect(c,250,40,8,140,'#8b5a2b');
+    circle(c,290,80,16,'#ffd93d'); cloud(c,220,70,.6,'#ffffff');
+    // clock
+    circle(c,260,80,0,'#fff');
+    circle(c,70,120,0,'#fff');
+    circle(c,452,86,24,'#ffffff'); c.beginPath(); c.arc(452,86,24,0,Math.PI*2); c.strokeStyle='#8b5a2b'; c.lineWidth=4; c.stroke();
+    line(c,452,86,452,70,'#333',3); line(c,452,86, d.has('clock')?438:464, d.has('clock')?94:80, '#333',3);
+    // lamp
+    line(c,70,150,70,240,'#555',5); tri(c,44,150,96,150,84,104, d.has('lamp')?'#ff8fab':'#ffd93d');
+    rect(c,52,240,36,6,'#555');
+    // sofa
+    rect(c,150,220,220,58,'#6a8eae'); rect(c,150,196,220,34,'#7fa8c9');
+    rect(c,140,214,24,64,'#5d7f9e'); rect(c,356,214,24,64,'#5d7f9e');
+    rect(c,176,206,40,28,'#ffb703'); rect(c,300,206,40,28,'#ef476f');
+    // bookshelf
+    rect(c,398,120,86,160,'#8b5a2b'); rect(c,406,128,70,144,'#a9713f');
+    rect(c,410,150,10,34,'#e63946'); rect(c,422,146,10,38,'#4361ee'); rect(c,434,152,10,32,'#2a9d8f');
+    rect(c,410,206,10,34,'#ffb703'); rect(c,422,202,10,38, d.has('book')?'#9d4edd':'#e63946'); rect(c,434,208,10,32,'#06d6a0');
+    rect(c,410,256,10,30,'#4361ee'); rect(c,422,252,10,34,'#ff9770'); rect(c,434,258,10,28,'#e63946');
+    // plant
+    rect(c,458,166,24,20,'#c1443c');
+    if(!d.has('plant')){ circle(c,470,150,16,'#3e9c35'); circle(c,458,158,11,'#4cb944'); circle(c,482,158,11,'#4cb944'); }
+    // rug
+    ellipse(c,200,330,110,26, d.has('rug')?'#90e0a8':'#ef476f');
+    ellipse(c,200,330,70,16, d.has('rug')?'#57cc99':'#ff8fab');
+    // cat
+    if(!d.has('cat')){ ellipse(c,330,322,26,13,'#f4a259'); circle(c,352,312,11,'#f4a259');
+      tri(c,344,304,348,294,352,304,'#f4a259'); tri(c,352,304,356,294,360,304,'#f4a259');
+      circle(c,349,311,1.8,'#333'); circle(c,356,311,1.8,'#333'); }
+    // picture
+    rect(c,96,60,64,48,'#fff'); rect(c,102,66,52,36,'#ffd6a5'); circle(c,128,84,10,'#ff9770');
+  }
+},
+{
+  name: "3 · Night Sky",
+  diffs: [
+    {id:'moon',    x:86,  y:74,  r:32},
+    {id:'star1',   x:210, y:60,  r:18},
+    {id:'star2',   x:430, y:120, r:18},
+    {id:'rocket',  x:330, y:170, r:30},
+    {id:'window',  x:124, y:286, r:20},
+    {id:'tree',    x:462, y:300, r:28},
+    {id:'shoot',   x:300, y:80,  r:26},
+  ],
+  draw(c, d){
+    rect(c,0,0,W,H,'#141b3d');
+    // stars
+    const stars=[[40,40],[150,110],[260,140],[480,50],[380,60],[90,170],[500,190],[200,200],[60,230],[470,240]];
+    stars.forEach(([x,y])=>star(c,x,y,7,'#ffe45e'));
+    if(!d.has('star1')) star(c,210,60,10,'#ffffff');
+    if(!d.has('star2')) star(c,430,120,10,'#ffffff');
+    // moon
+    circle(c,86,74,30,'#f1fa8c');
+    if(d.has('moon')) circle(c,100,64,26,'#141b3d');
+    circle(c,76,66,5,'#e6e2a8'); circle(c,94,84,4,'#e6e2a8');
+    // shooting star
+    if(!d.has('shoot')){ line(c,286,92,318,66,'#ffffff',3); star(c,322,62,8,'#ffffff'); }
+    // hills & ground
+    ellipse(c,110,392,220,60,'#1f2a5a'); ellipse(c,430,396,240,66,'#243064');
+    rect(c,0,344,W,36,'#1a224e');
+    // house
+    rect(c,104,262,92,72,'#5a4a7a'); tri(c,94,264,206,264,150,218,'#3d3263');
+    rect(c,136,292,28,42,'#2c2447');
+    rect(c,114,276,20,20, d.has('window')?'#2c2447':'#ffd93d');
+    rect(c,166,276,20,20,'#ffd93d');
+    // pine trees
+    function pine(x,y,s){ tri(c,x-20*s,y,x+20*s,y,x,y-52*s,'#2a9d8f'); tri(c,x-15*s,y-26*s,x+15*s,y-26*s,x,y-66*s,'#2a9d8f'); rect(c,x-3*s,y,6*s,12*s,'#5a3a1a'); }
+    pine(250,340,1); pine(300,348,.8); pine(60,348,.9);
+    if(!d.has('tree')) pine(462,336,1.1);
+    // rocket
+    if(!d.has('rocket')){
+      ellipse(c,330,170,16,34,'#f4f4f4'); tri(c,314,196,346,196,330,226,'#e63946');
+      tri(c,314,186,300,210,316,206,'#e63946'); tri(c,346,186,360,210,344,206,'#e63946');
+      circle(c,330,162,8,'#8ecae6'); tri(c,322,226,338,226,330,252,'#ffb703');
+    } else {
+      ellipse(c,330,170,16,34,'#f4f4f4'); tri(c,314,196,346,196,330,226,'#4361ee');
+      tri(c,314,186,300,210,316,206,'#4361ee'); tri(c,346,186,360,210,344,206,'#4361ee');
+      circle(c,330,162,8,'#8ecae6'); tri(c,322,226,338,226,330,252,'#ffb703');
+    }
+    // planet
+    circle(c,470,290,0,'#fff');
+    circle(c,420,250,20,'#ff9770'); ellipse(c,420,254,36,8,'rgba(255,205,117,.85)');
+  }
+}
+];
+
+/* ---------- game state ---------- */
+let levelIdx = 0, found = new Set(), score = 0, hints = 3, seconds = 0, timerId = null, playing = false;
+let hintFlash = null;
+
+function activeDiffs(){ return new Set(LEVELS[levelIdx].diffs.map(d=>d.id)); }
+
+function drawBoard(ctx, isRight){
+  const lv = LEVELS[levelIdx];
+  ctx.clearRect(0,0,W,H);
+  lv.draw(ctx, isRight ? activeDiffs() : new Set());
+  // found markers
+  lv.diffs.forEach(d=>{
+    if(found.has(d.id)){
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+      ctx.strokeStyle='#06d6a0'; ctx.lineWidth=4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.r+4,0,Math.PI*2);
+      ctx.strokeStyle='rgba(6,214,160,.4)'; ctx.lineWidth=2; ctx.stroke();
+    }
+  });
+  if(isRight && hintFlash && !found.has(hintFlash.id)){
+    ctx.beginPath(); ctx.arc(hintFlash.x,hintFlash.y,hintFlash.r+8,0,Math.PI*2);
+    ctx.strokeStyle='#ffd93d'; ctx.lineWidth=4; ctx.setLineDash([8,6]); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function drawAll(){ drawBoard(lctx,false); drawBoard(rctx,true); updateHud(); }
+
+function fmt(s){ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function updateHud(){
+  $('levelName').textContent = LEVELS[levelIdx].name;
+  $('foundCount').textContent = found.size + ' / ' + LEVELS[levelIdx].diffs.length;
+  $('remainCount').textContent = LEVELS[levelIdx].diffs.length - found.size;
+  $('timer').textContent = fmt(seconds);
+  $('score').textContent = score;
+  $('hintsLeft').textContent = hints;
+  $('hintBtn').disabled = hints<=0 || !playing;
+}
+
+function startLevel(i){
+  levelIdx = i; found = new Set(); hints = 3; seconds = 0; hintFlash = null; playing = true;
+  $('nextBtn').disabled = true;
+  $('msg').textContent = 'Level ' + LEVELS[i].name + ' — find ' + LEVELS[i].diffs.length + ' differences!';
+  clearInterval(timerId);
+  timerId = setInterval(()=>{ if(playing){ seconds++; $('timer').textContent = fmt(seconds); } }, 1000);
+  drawAll();
+}
+
+function onClick(e){
+  if(!playing) return;
+  const cv = e.currentTarget, rectb = cv.getBoundingClientRect();
+  const x = (e.clientX-rectb.left) * W / rectb.width;
+  const y = (e.clientY-rectb.top) * H / rectb.height;
+  const lv = LEVELS[levelIdx];
+  const hit = lv.diffs.find(d => !found.has(d.id) && Math.hypot(x-d.x, y-d.y) <= d.r + 6);
+  if(hit){
+    found.add(hit.id); score += 20; hintFlash = null;
+    $('msg').textContent = '✔ Found one! +' + 20 + ' points (' + found.size + '/' + lv.diffs.length + ')';
+    drawAll();
+    if(found.size === lv.diffs.length) levelComplete();
+  } else {
+    score = Math.max(0, score - 5);
+    $('msg').textContent = '✖ Not there. −5 points. Keep looking!';
+    updateHud();
+  }
+}
+left.addEventListener('click', onClick);
+right.addEventListener('click', onClick);
+
+/* ---------- keyboard play: arrows move the crosshair, Enter/Space selects ---------- */
+let kb = {x: W/2, y: H/2, active: false};
+function drawCrosshair(){
+  [lctx, rctx].forEach(ctx=>{
+    ctx.beginPath(); ctx.arc(kb.x, kb.y, 14, 0, Math.PI*2);
+    ctx.strokeStyle = '#ff2e88'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(kb.x-20, kb.y); ctx.lineTo(kb.x-6, kb.y);
+    ctx.moveTo(kb.x+6, kb.y); ctx.lineTo(kb.x+20, kb.y);
+    ctx.moveTo(kb.x, kb.y-20); ctx.lineTo(kb.x, kb.y-6);
+    ctx.moveTo(kb.x, kb.y+6); ctx.lineTo(kb.x, kb.y+20);
+    ctx.stroke();
+  });
+}
+const _drawAll = drawAll;
+drawAll = function(){ _drawAll(); if(kb.active) drawCrosshair(); };
+document.addEventListener('keydown', e=>{
+  const step = e.shiftKey ? 24 : 8;
+  let used = true;
+  if(e.key === 'ArrowLeft') kb.x = Math.max(0, kb.x - step);
+  else if(e.key === 'ArrowRight') kb.x = Math.min(W, kb.x + step);
+  else if(e.key === 'ArrowUp') kb.y = Math.max(0, kb.y - step);
+  else if(e.key === 'ArrowDown') kb.y = Math.min(H, kb.y + step);
+  else if(e.key === 'Enter' || e.key === ' '){
+    if(playing){
+      const lv = LEVELS[levelIdx];
+      const hit = lv.diffs.find(d => !found.has(d.id) && Math.hypot(kb.x-d.x, kb.y-d.y) <= d.r + 6);
+      if(hit){ found.add(hit.id); score += 20; hintFlash = null;
+        $('msg').textContent = '✔ Found one! +20 points (' + found.size + '/' + lv.diffs.length + ')';
+        drawAll(); if(found.size === lv.diffs.length) levelComplete();
+      } else { score = Math.max(0, score - 5); $('msg').textContent = '✖ Not there. −5 points.'; updateHud(); }
+    }
+  }
+  else if(e.key === 'h' || e.key === 'H') $('hintBtn').click();
+  else if(e.key === 'r' || e.key === 'R') $('restartBtn').click();
+  else used = false;
+  if(used){ kb.active = true; e.preventDefault(); drawAll(); }
+});
+
+function levelComplete(){
+  playing = false; clearInterval(timerId);
+  const bonus = Math.max(0, 120 - seconds);
+  score += bonus;
+  const last = levelIdx === LEVELS.length - 1;
+  $('ovTitle').textContent = last ? '🏆 You finished all levels!' : 'Level complete! 🎉';
+  $('ovText').textContent = 'Time ' + fmt(seconds) + ' · Time bonus +' + bonus + ' points';
+  $('ovScore').textContent = 'Total score: ' + score;
+  $('ovBtn').textContent = last ? 'Play again' : 'Next level →';
+  $('overlay').classList.add('show');
+  $('nextBtn').disabled = false;
+  updateHud();
+}
+
+$('hintBtn').addEventListener('click', ()=>{
+  if(hints<=0 || !playing) return;
+  const left_ = LEVELS[levelIdx].diffs.filter(d=>!found.has(d.id));
+  if(!left_.length) return;
+  hints--; score = Math.max(0, score - 10);
+  hintFlash = left_[Math.floor(Math.random()*left_.length)];
+  $('msg').textContent = '💡 Hint: look inside the dashed circle on the right picture (−10 points)';
+  drawAll();
+  setTimeout(()=>{ hintFlash = null; drawAll(); }, 2500);
+});
+$('restartBtn').addEventListener('click', ()=>{ score = Math.max(0, score - found.size*20); startLevel(levelIdx); });
+$('nextBtn').addEventListener('click', ()=>{
+  if(levelIdx < LEVELS.length-1) startLevel(levelIdx+1); else { score = 0; startLevel(0); }
+});
+$('ovBtn').addEventListener('click', ()=>{
+  $('overlay').classList.remove('show');
+  if(levelIdx < LEVELS.length-1) startLevel(levelIdx+1); else { score = 0; startLevel(0); }
+});
+
+/* Screenshot states for the entry dossier (?shot=start|play|room|end): renders real game states. */
+const shot = new URLSearchParams(location.search).get('shot');
+if(shot === 'play'){
+  startLevel(0); clearInterval(timerId); playing = false; seconds = 47;
+  ['sun','flower'].forEach(id=>found.add(id)); score = 35; hints = 2;
+  $('msg').textContent = '✔ Found one! +20 points (2/5)'; drawAll();
+} else if(shot === 'room'){
+  startLevel(1); clearInterval(timerId); playing = false; seconds = 83;
+  ['lamp','cat','rug'].forEach(id=>found.add(id)); score = 105; hints = 1;
+  $('msg').textContent = '✔ Found one! +20 points (3/6)'; drawAll();
+} else if(shot === 'end'){
+  startLevel(2); clearInterval(timerId); seconds = 96;
+  LEVELS[2].diffs.forEach(d=>found.add(d.id)); score = 340; drawAll(); levelComplete();
+} else {
+  startLevel(0);
+}
+</script>
+</body>
+</html>
