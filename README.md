@@ -15,9 +15,11 @@ node serve.ts   # then open http://localhost:8080
 ```
 
 Find every difference between the two pictures. Eight hand-drawn animated
-canvas worlds (Garden, Cozy Room, Night Camp, Seaside, Autumn Park, Winter
-Cabin, Market Street, Space Voyage) with 5–10 differences each — colour
-swaps, moved characters, missing objects, day/night flips and more.
+canvas worlds ordered by rising difficulty (Winter Cabin, Seaside, Autumn
+Park, Garden, Night Camp, Space Voyage, Market Street, Cozy Room) with
+5–10 differences each — colour swaps, moved characters, missing objects,
+day/night flips and subtle shade changes in later levels. Click tolerance
+tightens as levels progress.
 
 - **Mouse:** click a spot that looks different (either picture works)
 - **Keyboard:** arrow keys move the ring, Enter/Space selects, H = hint,

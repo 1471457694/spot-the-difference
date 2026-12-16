@@ -37,7 +37,7 @@
 <body>
 <header>
   <h1>Spot the Difference — Cozy Worlds Deluxe</h1>
-  <div class="sub">Eight hand-drawn animated worlds · find every difference · beat the clock</div>
+  <div class="sub">Eight hand-drawn animated worlds · difficulty rises every level · beat the clock</div>
 </header>
 <div id="hud">
   <span class="pill">Level <b id="hudLevel">1</b></span>
@@ -104,10 +104,20 @@ function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,
 function circ(c,x,y,r,col){ c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
 function ell(c,x,y,rx,ry,col){ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,7); c.fill(); }
 function grad(c,x0,y0,x1,y1,stops){ const g=c.createLinearGradient(x0,y0,x1,y1); stops.forEach(s=>g.addColorStop(s[0],s[1])); return g; }
-function cloud(c,x,y,s,col){ c.fillStyle=col||'rgba(255,255,255,.92)'; [[0,0,26],[24,4,20],[-24,5,18],[8,-8,18]].forEach(p=>{c.beginPath();c.arc(x+p[0]*s,y+p[1]*s,p[2]*s,0,7);c.fill();}); }
+function cloud(c,x,y,s,col){ c.fillStyle=col||'rgba(255,255,255,.92)'; [[0,0,26],[24,4,20],[-24,5,18],[8,-8,18]].forEach(p=>{c.beginPath();c.arc(x+p[0]*s,y+p[1]*s,p[2]*s,0,7);c.fill();});
+  c.fillStyle='rgba(180,205,230,.35)'; [[2,12,20],[22,14,14],[-20,14,12]].forEach(p=>{c.beginPath();c.arc(x+p[0]*s,y+p[1]*s,p[2]*s,0,7);c.fill();}); }
+function shadow(c,x,y,rx,ry){ ell(c,x,y,rx,ry,'rgba(40,60,30,.18)'); }
+function bush(c,x,y,s,col){ circ(c,x,y,16*s,col); circ(c,x-14*s,y+4*s,12*s,col); circ(c,x+14*s,y+4*s,12*s,col); circ(c,x-5*s,y-6*s,4*s,'rgba(255,255,255,.18)'); }
+function tuft(c,x,y,s,col){ c.strokeStyle=col||'#3f9e4d'; c.lineWidth=2*s; for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(x+i*3*s,y); c.quadraticCurveTo(x+i*4*s,y-8*s,x+i*6*s,y-13*s); c.stroke(); } }
+function ridge(c,yBase,col,seed){ c.fillStyle=col; c.beginPath(); c.moveTo(0,yBase); let x=0; let s=seed; while(x<640){ s=(s*1103515245+12345)%2147483648; const w=50+(s%70); const h=14+(s%26); c.quadraticCurveTo(x+w/2,yBase-h,x+w,yBase); x+=w; } c.lineTo(640,yBase+60); c.lineTo(0,yBase+60); c.closePath(); c.fill(); }
+const grainCanvas=(()=>{ const g=document.createElement('canvas'); g.width=W; g.height=H; const gc=g.getContext('2d'); let s=987654321; const rnd=()=>{ s=(s*1103515245+12345)%2147483648; return s/2147483648; }; for(let i=0;i<5200;i++){ gc.fillStyle=rnd()>.5?'rgba(255,255,255,.05)':'rgba(20,30,50,.05)'; gc.fillRect(rnd()*W,rnd()*H,1.4,1.4); } return g; })();
 function tree(c,x,y,s,leaf,trunk){
+  shadow(c,x+6*s,y+2*s,30*s,7*s);
   c.fillStyle=trunk||'#7a4a21'; c.fillRect(x-4*s,y-46*s,8*s,46*s);
+  c.fillStyle='rgba(0,0,0,.18)'; c.fillRect(x+1*s,y-46*s,3*s,46*s);
   circ(c,x,y-62*s,26*s,leaf); circ(c,x-20*s,y-48*s,18*s,leaf); circ(c,x+20*s,y-48*s,18*s,leaf); circ(c,x,y-80*s,16*s,leaf);
+  circ(c,x-10*s,y-70*s,9*s,'rgba(255,255,255,.16)'); circ(c,x+12*s,y-56*s,7*s,'rgba(0,0,0,.10)');
+  circ(c,x-16*s,y-44*s,3*s,'rgba(255,255,255,.14)'); circ(c,x+6*s,y-84*s,3.4*s,'rgba(255,255,255,.14)');
 }
 function flower(c,x,y,col,s){ s=s||1; c.strokeStyle='#2e8b3a'; c.lineWidth=2*s; c.beginPath(); c.moveTo(x,y); c.lineTo(x,y-12*s); c.stroke();
   for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; ell(c,x+Math.cos(a)*6*s,y-16*s+Math.sin(a)*6*s,5*s,5*s,col); }
@@ -153,12 +163,16 @@ function drawGarden(c,v,t){
   sunDraw(c,86,78,30,t);
   cloud(c,300+Math.sin(t*.2)*10,70,1.1); cloud(c,520,110,.8); cloud(c,170,140,.6);
   bird(c,420+Math.sin(t*.7)*14,86,1,'#3a5a80',Math.sin(t*3)); bird(c,470,120,.8,'#3a5a80',Math.cos(t*3));
-  // hills
+  // distant ridge + hills
+  ridge(c,300,'rgba(120,180,140,.55)',4242);
   c.fillStyle='#7ec850'; c.beginPath(); c.moveTo(0,320); c.quadraticCurveTo(160,260,340,315); c.quadraticCurveTo(500,360,640,310); c.lineTo(640,480); c.lineTo(0,480); c.fill();
   c.fillStyle='#5dbb46'; c.beginPath(); c.moveTo(0,380); c.quadraticCurveTo(220,330,420,380); c.quadraticCurveTo(540,410,640,385); c.lineTo(640,480); c.lineTo(0,480); c.fill();
-  // house
+  // house shadow + house
+  shadow(c,500,348,80,9);
   c.fillStyle='#fff3d6'; c.fillRect(430,250,130,95);
+  c.fillStyle='rgba(190,140,60,.25)'; c.fillRect(430,332,130,13);
   c.fillStyle='#c94f4f'; c.beginPath(); c.moveTo(418,252); c.lineTo(495,198); c.lineTo(572,252); c.closePath(); c.fill();
+  c.strokeStyle='rgba(120,30,30,.35)'; c.lineWidth=2; for(let i=0;i<4;i++){ c.beginPath(); c.moveTo(438+i*8,246-i*3); c.lineTo(552-i*8,246-i*3); c.stroke(); }
   c.fillStyle='#8a5a2b'; c.fillRect(482,296,26,49);
   circ(c,502,322,2.6,'#ffd166');
   c.fillStyle= v? '#ffd94d':'#bfe6ff'; c.fillRect(446,272,24,24); c.strokeStyle='#8a5a2b'; c.lineWidth=3; c.strokeRect(446,272,24,24);
@@ -173,8 +187,13 @@ function drawGarden(c,v,t){
   // fence
   c.fillStyle='#e8dcc3'; for(let x=250;x<430;x+=26){ c.fillRect(x,352,10,34); c.beginPath(); c.moveTo(x,352); c.lineTo(x+5,344); c.lineTo(x+10,352); c.fill(); }
   c.fillRect(248,362,186,6);
-  // path
+  // path with stepping stones
   c.fillStyle='#e6cf9e'; c.beginPath(); c.moveTo(488,345); c.lineTo(508,345); c.lineTo(545,480); c.lineTo(455,480); c.closePath(); c.fill();
+  ell(c,498,380,13,5,'#d9bd83'); ell(c,502,418,16,6,'#d9bd83'); ell(c,497,455,19,7,'#d9bd83');
+  // bushes + grass tufts (same both panels)
+  bush(c,392,368,1,'#4cab57'); bush(c,26,392,.9,'#57b25e'); bush(c,622,362,.85,'#4cab57');
+  tuft(c,150,472,1.1); tuft(c,330,474,1); tuft(c,440,470,1.2); tuft(c,560,476,1); tuft(c,90,404,.9); tuft(c,612,430,1);
+  circ(c,205,470,3,'#fff'); circ(c,520,468,2.6,'#fff'); circ(c,40,452,2.6,'#ffe08a');
   // flowers
   flower(c,60,440,'#ff6b9d',1.2); flower(c,120,455,'#ff9f43',1.1); flower(c,300,445,'#a55eea',1.2);
   flower(c,360,460,'#ff6b9d',1); flower(c,580,450,'#4dabf7',1.15); flower(c,180,430, v? '#ff4757':'#ffd93d',1.1);
@@ -191,8 +210,14 @@ function drawGarden(c,v,t){
 }
 function drawRoom(c,v,t){
   c.fillStyle=grad(c,0,0,0,H,[[0,'#f7e3c3'],[1,'#e8cfa5']]); c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(190,140,80,.14)'; for(let x=18;x<W;x+=44) for(let y=16;y<370;y+=44) circ(c,x,y,2.2,'rgba(190,140,80,.14)');
+  c.fillStyle='#a06a38'; c.fillRect(0,368,W,12);
   c.fillStyle='#b07a45'; c.fillRect(0,380,W,100);
   c.strokeStyle='rgba(120,70,30,.35)'; c.lineWidth=2; for(let x=0;x<W;x+=64){ c.beginPath(); c.moveTo(x,380); c.lineTo(x-20,480); c.stroke(); }
+  c.fillStyle='rgba(255,240,200,.16)'; c.beginPath(); c.moveTo(60,380); c.lineTo(210,380); c.lineTo(280,480); c.lineTo(90,480); c.closePath(); c.fill();
+  // plant in corner
+  c.fillStyle='#c96f4a'; c.beginPath(); c.moveTo(596,380); c.lineTo(632,380); c.lineTo(626,348); c.lineTo(602,348); c.closePath(); c.fill();
+  c.strokeStyle='#3f9e4d'; c.lineWidth=3; for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(614,348); c.quadraticCurveTo(614+i*9,318,614+i*15,300-Math.abs(i)*4); c.stroke(); }
   // window
   c.fillStyle= v? '#2b3a67':'#aee3ff'; c.fillRect(60,60,150,170);
   c.strokeStyle='#8a5a2b'; c.lineWidth=6; c.strokeRect(60,60,150,170);
@@ -240,8 +265,11 @@ function drawRoom(c,v,t){
 }
 function drawNight(c,v,t){
   c.fillStyle=grad(c,0,0,0,H,[[0,'#0d1b3e'],[0.6,'#1d2f5e'],[1,'#2c4476']]); c.fillRect(0,0,W,H);
+  // milky way band
+  c.save(); c.rotate(-.32); c.fillStyle='rgba(190,210,255,.07)'; c.fillRect(-80,150,820,54); c.fillStyle='rgba(190,210,255,.05)'; c.fillRect(-80,138,820,80); c.restore();
   const stars=[[60,60],[140,110],[220,50],[300,140],[380,70],[470,120],[560,60],[600,150],[100,180],[520,190],[250,190],[420,180],[180,90],[340,110]];
   stars.forEach((p,i)=>{ if(v&&i===3) return; star(c,p[0],p[1], 4+Math.sin(t*2+i)*1.4, '#ffeeb0'); });
+  [[30,150],[200,150],[450,40],[610,210],[90,240],[390,230],[280,90]].forEach(p=>circ(c,p[0],p[1],1.6,'rgba(255,255,255,.75)'));
   // moon
   circ(c,540,90,34,'#f5f3ce'); if(!v) circ(c,526,82,30,'#16294f');
   circ(c,530,100,5,'#e5dfae'); circ(c,552,78,4,'#e5dfae');
@@ -256,6 +284,10 @@ function drawNight(c,v,t){
   c.strokeStyle='rgba(200,225,255,.5)'; c.lineWidth=2;
   for(let i=0;i<5;i++){ const y=414+i*13; c.beginPath(); for(let x=0;x<=W;x+=16){ c.lineTo(x,y+Math.sin(x*.05+t*2+i)*2.4);} c.stroke(); }
   ell(c,540,430,26,5,'rgba(245,243,206,.55)');
+  [[80,448],[210,462],[330,440],[470,466],[600,452]].forEach(p=>circ(c,p[0]+Math.sin(t*2+p[0])*.8,p[1],1.8,'rgba(255,255,255,.6)'));
+  // shore rocks + reeds
+  ell(c,40,404,20,7,'#31456e'); ell(c,250,402,14,6,'#31456e'); ell(c,590,404,22,7,'#31456e');
+  c.strokeStyle='#2c6e4a'; c.lineWidth=2.4; [120,132,505,517].forEach(x=>{ c.beginPath(); c.moveTo(x,406); c.quadraticCurveTo(x+3,388,x+7,380); c.stroke(); });
   // cabin
   c.fillStyle='#6e4a26'; c.fillRect(90,320,120,80);
   c.fillStyle='#4a2f16'; c.beginPath(); c.moveTo(78,322); c.lineTo(150,272); c.lineTo(222,322); c.closePath(); c.fill();
@@ -292,10 +324,14 @@ function drawSea(c,v,t){
   cloud(c,150+Math.sin(t*.25)*12,80,1); cloud(c,380,60,.7);
   bird(c,250+Math.sin(t*.8)*16,110,1,'#2b5a80',Math.sin(t*3.2)); bird(c,300,140,.8,'#2b5a80',Math.cos(t*3.2));
   if(!v) bird(c,200,150,.7,'#2b5a80',Math.sin(t*3.2+1));
-  // sea
+  // distant island + sea
+  ell(c,585,232,58,9,'#3f9e8c'); tree(c,585,232,.55,'#2e8b6e');
   c.fillStyle=grad(c,0,230,0,400,[[0,'#2fa8d8'],[1,'#1b7fb8']]); c.fillRect(0,230,W,170);
   c.strokeStyle='rgba(255,255,255,.65)'; c.lineWidth=2.4;
   for(let i=0;i<4;i++){ const y=252+i*34; c.beginPath(); for(let x=0;x<=W;x+=18){ c.lineTo(x,y+Math.sin(x*.06+t*2.2+i*1.7)*3);} c.stroke(); }
+  [[140,300],[240,345],[520,320],[90,365],[600,360]].forEach(p=>{ c.strokeStyle='rgba(255,255,255,.8)'; c.lineWidth=2; c.beginPath(); c.moveTo(p[0]-8,p[1]); c.lineTo(p[0]+8,p[1]); c.stroke(); });
+  // foam edge
+  c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=3; c.beginPath(); for(let x=0;x<=W;x+=16){ c.lineTo(x,394+Math.sin(x*.04+t*1.6)*2.4);} c.stroke();
   // boat
   const bx= v? 430:300, by=286+Math.sin(t*1.8)*3;
   c.fillStyle='#c94f4f'; c.beginPath(); c.moveTo(bx-46,by); c.lineTo(bx+46,by); c.lineTo(bx+32,by+20); c.lineTo(bx-32,by+20); c.closePath(); c.fill();
@@ -311,6 +347,8 @@ function drawSea(c,v,t){
   c.fillStyle='#8a8a8a'; ell(c,100,308,60,14,'#8a8a8a');
   // beach
   c.fillStyle='#f7e3a1'; c.beginPath(); c.moveTo(0,395); c.quadraticCurveTo(320,375,640,398); c.lineTo(640,480); c.lineTo(0,480); c.fill();
+  [[40,430],[150,462],[330,438],[610,468],[250,470]].forEach(p=>{ circ(c,p[0],p[1],3,'#fff'); c.strokeStyle='#e8b4c8'; c.lineWidth=1.4; c.beginPath(); c.arc(p[0],p[1],4.6,.4,2.4); c.stroke(); });
+  shadow(c,466,456,56,7);
   // umbrella
   c.strokeStyle='#8a5a2b'; c.lineWidth=4; c.beginPath(); c.moveTo(480,452); c.lineTo(466,392); c.stroke();
   c.fillStyle= v? '#57b25e':'#ff6b9d'; c.beginPath(); c.arc(466,394,52,Math.PI,0); c.fill();
@@ -341,8 +379,11 @@ function drawAutumn(c,v,t){
   sunDraw(c,90,80,28,t);
   cloud(c,330,80,.9,'rgba(255,255,255,.85)'); cloud(c,540,120,.7,'rgba(255,255,255,.85)');
   bird(c,430+Math.sin(t*.6)*12,90,.9,'#7a4a21',Math.sin(t*3));
+  ridge(c,348,'rgba(220,150,80,.5)',777);
   c.fillStyle='#d98e4a'; c.fillRect(0,350,W,130);
   c.fillStyle='#c97b35'; c.beginPath(); c.moveTo(0,395); c.quadraticCurveTo(320,365,640,398); c.lineTo(640,480); c.lineTo(0,480); c.fill();
+  [[60,420],[150,468],[290,432],[520,470],[600,425],[380,462]].forEach(p=>ell(c,p[0],p[1],7,3.4,'#e2703a'));
+  shadow(c,415,430,60,7);
   // path
   c.fillStyle='#e8c98f'; c.beginPath(); c.moveTo(300,480); c.quadraticCurveTo(330,410,320,355); c.lineTo(360,355); c.quadraticCurveTo(370,415,400,480); c.closePath(); c.fill();
   // trees
@@ -396,7 +437,10 @@ function drawWinter(c,v,t){
   c.fillStyle=grad(c,0,0,0,H,[[0,'#a8c8ec'],[0.5,'#cfe4f7'],[1,'#eef7ff']]); c.fillRect(0,0,W,H);
   circ(c,90,75,26,'#fff3b0');
   cloud(c,320,80,.95,'rgba(255,255,255,.9)'); cloud(c,540,110,.75,'rgba(255,255,255,.9)');
+  ridge(c,356,'rgba(160,190,225,.55)',31337);
   c.fillStyle='#ffffff'; c.beginPath(); c.moveTo(0,360); c.quadraticCurveTo(200,320,400,355); c.quadraticCurveTo(540,375,640,355); c.lineTo(640,480); c.lineTo(0,480); c.fill();
+  [[60,448],[230,466],[420,470],[580,458]].forEach(p=>ell(c,p[0],p[1],16,4,'rgba(170,200,235,.5)'));
+  shadow(c,475,374,86,8); shadow(c,180,444,34,6);
   // cabin
   c.fillStyle='#8a5a2b'; c.fillRect(400,270,150,100);
   c.fillStyle='#6e451f'; for(let y=282;y<365;y+=16) c.fillRect(400,y,150,3);
@@ -446,7 +490,7 @@ function drawMarket(c,v,t){
   c.fillStyle='#f7d8a0'; c.fillRect(430,140,95,200);
   c.fillStyle='#e8b4b8'; c.fillRect(540,170,85,170);
   c.fillStyle='#8a5a2b';
-  [[45,180],[85,180],[45,230],[85,230],[175,150],[210,150],[175,205],[210,205],[455,170],[490,170],[455,225],[490,225],[565,200],[595,200]].forEach(p=>{ c.fillStyle='#bfe6ff'; c.fillRect(p[0],p[1],22,28); c.strokeStyle='#8a5a2b'; c.lineWidth=2.4; c.strokeRect(p[0],p[1],22,28); });
+  [[45,180],[85,180],[45,230],[85,230],[175,150],[210,150],[175,205],[210,205],[455,170],[490,170],[455,225],[490,225],[565,200],[595,200]].forEach(p=>{ c.fillStyle=(v&&p[0]===455&&p[1]===170)?'#ffd94d':'#bfe6ff'; c.fillRect(p[0],p[1],22,28); c.strokeStyle='#8a5a2b'; c.lineWidth=2.4; c.strokeRect(p[0],p[1],22,28); });
   // bunting
   c.strokeStyle='rgba(90,60,30,.6)'; c.lineWidth=2;
   c.beginPath(); c.moveTo(20,140); c.quadraticCurveTo(320,190,620,135); c.stroke();
@@ -456,6 +500,12 @@ function drawMarket(c,v,t){
   // ground
   c.fillStyle='#d9b98a'; c.fillRect(0,340,W,140);
   c.strokeStyle='rgba(140,100,60,.4)'; c.lineWidth=2; for(let x=0;x<W;x+=52){ c.beginPath(); c.moveTo(x,340); c.lineTo(x-14,480); c.stroke(); }
+  c.strokeStyle='rgba(140,100,60,.28)'; for(let i=0;i<14;i++){ const gx2=20+(i*47)%620, gy2=356+(i*29)%110; c.beginPath(); c.arc(gx2,gy2,13,.15,Math.PI-.15); c.stroke(); }
+  shadow(c,145,404,110,8); shadow(c,355,404,95,8); shadow(c,540,404,95,8);
+  // crates
+  c.fillStyle='#c98f5a'; c.fillRect(596,404,36,30); c.strokeStyle='#8a5a2b'; c.lineWidth=2.4; c.strokeRect(596,404,36,30);
+  c.beginPath(); c.moveTo(596,404); c.lineTo(632,434); c.moveTo(632,404); c.lineTo(596,434); c.stroke();
+  c.fillStyle='#b57a45'; c.fillRect(16,412,32,26); c.strokeRect(16,412,32,26);
   // fruit stall
   c.fillStyle='#8a5a2b'; c.fillRect(60,330,170,10); c.fillRect(70,340,10,60); c.fillRect(210,340,10,60);
   c.fillStyle= v? '#57b25e':'#e64545'; c.beginPath(); c.moveTo(48,330); c.lineTo(145,282); c.lineTo(242,330); c.closePath(); c.fill();
@@ -495,8 +545,11 @@ function drawMarket(c,v,t){
 }
 function drawSpace(c,v,t){
   c.fillStyle=grad(c,0,0,0,H,[[0,'#070d24'],[0.6,'#101c42'],[1,'#1a2a5e']]); c.fillRect(0,0,W,H);
+  // nebula clouds
+  [[150,210,120,'rgba(120,80,200,.13)'],[520,300,140,'rgba(60,140,220,.11)'],[330,90,100,'rgba(220,90,160,.09)']].forEach(n=>{ const g=c.createRadialGradient(n[0],n[1],6,n[0],n[1],n[2]); g.addColorStop(0,n[3]); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.beginPath(); c.arc(n[0],n[1],n[2],0,7); c.fill(); });
   const stars=[[40,50],[120,90],[200,40],[290,80],[370,50],[450,95],[530,45],[600,85],[80,150],[500,150],[330,130],[160,170]];
   stars.forEach((p,i)=>{ if(v&&i===5) return; star(c,p[0],p[1],3.6+Math.sin(t*2.2+i)*1.2,'#dbeafe'); });
+  [[20,220],[240,190],[610,240],[420,210],[60,330],[580,180]].forEach(p=>circ(c,p[0],p[1],1.7,'rgba(255,255,255,.8)'));
   // planet
   const px=500, py=150;
   const g=c.createRadialGradient(px-18,py-18,8,px,py,64); g.addColorStop(0,'#ffb3c8'); g.addColorStop(1,'#c94f7c');
@@ -534,6 +587,8 @@ function drawSpace(c,v,t){
   // moon surface
   c.fillStyle='#c9cede'; c.beginPath(); c.moveTo(0,420); c.quadraticCurveTo(200,395,400,418); c.quadraticCurveTo(540,432,640,415); c.lineTo(640,480); c.lineTo(0,480); c.fill();
   ell(c,120,445,26,7,'#aab2c4'); ell(c,330,455,34,8,'#aab2c4'); ell(c,540,448,22,6,'#aab2c4');
+  ell(c,220,462,15,5,'#b4bccf'); ell(c,450,466,18,5,'#b4bccf'); ell(c,60,462,12,4,'#b4bccf');
+  shadow(c,180,448,20,4); shadow(c,300,450,16,4);
   // flag
   c.strokeStyle='#8a8a8a'; c.lineWidth=3; c.beginPath(); c.moveTo(300,448); c.lineTo(300,398); c.stroke();
   c.fillStyle= v? '#4dabf7':'#e64545'; c.beginPath(); c.moveTo(300,398); c.lineTo(332,406); c.lineTo(300,416); c.closePath(); c.fill();
@@ -541,7 +596,7 @@ function drawSpace(c,v,t){
   // satellite
   const sx2=560, sy2=300+Math.sin(t*1.4)*5;
   c.fillStyle='#d9dee8'; c.fillRect(sx2-10,sy2-8,20,16);
-  c.fillStyle='#2b6cb0'; c.fillRect(sx2-42,sy2-6,28,12); c.fillRect(sx2+14,sy2-6,28,12);
+  c.fillStyle='#2b6cb0'; c.fillRect(sx2-42,sy2-6,28,12); c.fillStyle= v? '#2b6cb0':'#1e4e8c'; c.fillRect(sx2+14,sy2-6,28,12);
   c.strokeStyle='#8a8a8a'; c.lineWidth=2; c.beginPath(); c.moveTo(sx2,sy2-8); c.lineTo(sx2,sy2-20); c.stroke();
   circ(c,sx2,sy2-22,3, Math.sin(t*4)>0? '#ff6b6b':'#7a2b2b');
   // comet
@@ -550,51 +605,53 @@ function drawSpace(c,v,t){
   const gx=180, gy=430;
   ell(c,gx,gy,12,14,'#7ee787'); circ(c,gx,gy-18,10,'#7ee787');
   ell(c,gx-4,gy-19,3,4.6,'#123'); ell(c,gx+4,gy-19,3,4.6,'#123');
-  c.strokeStyle='#7ee787'; c.lineWidth=2.4; c.beginPath(); c.moveTo(gx,gy-27); c.lineTo(gx,gy-34); c.stroke(); circ(c,gx,gy-36,2.6,'#ffd93d');
+  c.strokeStyle='#7ee787'; c.lineWidth=2.4; c.beginPath(); c.moveTo(gx,gy-27); c.lineTo(gx,gy-34); c.stroke(); circ(c,gx,gy-36,2.6, v? '#ff6b9d':'#ffd93d');
   c.strokeStyle='#123'; c.lineWidth=1.6; c.beginPath(); c.arc(gx,gy-13,4,.3,Math.PI-.3); c.stroke();
 }
 // ---------- levels ----------
 const LEVELS=[
- {name:'1 · Garden', draw:drawGarden, diffs:[
+ {name:'1 · Winter Cabin', draw:drawWinter, diffs:[
+   {x:500,y:300,r:22,label:'door wreath'},{x:180,y:355,r:42,label:'snowman outfit'},
+   {x:350,y:380,r:34,label:'pine tree'},{x:120,y:448,r:42,label:'cat moved',alt:{x:470,y:448}},
+   {x:501,y:431,r:26,label:'sled gift'}]},
+ {name:'2 · Seaside', draw:drawSea, diffs:[
+   {x:200,y:150,r:26,label:'third bird'},{x:300,y:275,r:54,label:'boat moved',alt:{x:430,y:275}},
+   {x:315,y:262,r:32,label:'sail colour',alt:{x:445,y:262}},{x:160,y:180,r:38,label:'lighthouse beam'},
+   {x:466,y:375,r:46,label:'umbrella colour'},{x:90,y:462,r:22,label:'starfish colour'},
+   {x:251,y:455,r:26,label:'bucket'}]},
+ {name:'3 · Autumn Park', draw:drawAutumn, diffs:[
+   {x:520,y:325,r:46,label:'tree turned green'},{x:90,y:462,r:30,label:'leaf pile'},
+   {x:431,y:366,r:24,label:'squirrel acorn'},{x:600,y:452,r:24,label:'pumpkin'},
+   {x:199,y:289,r:26,label:'lamp light'},{x:480,y:150,r:32,label:'kite colour'},
+   {x:129,y:326,r:22,label:'scarecrow heart'}]},
+ {name:'4 · Garden', draw:drawGarden, diffs:[
    {x:458,y:284,r:26,label:'window light'},{x:538,y:196,r:26,label:'chimney smoke'},
    {x:600,y:340,r:34,label:'tree colour'},{x:92,y:305,r:34,label:'apples'},
    {x:180,y:415,r:24,label:'flower colour'},{x:240,y:450,r:24,label:'missing flower'},
    {x:500,y:420,r:40,label:'cat moved',alt:{x:150,y:420}},{x:340,y:344,r:26,label:'sun hat'}]},
- {name:'2 · Cozy Room', draw:drawRoom, diffs:[
+ {name:'5 · Night Camp', draw:drawNight, diffs:[
+   {x:300,y:140,r:22,label:'missing star'},{x:532,y:90,r:34,label:'moon phase'},
+   {x:280,y:95,r:44,label:'shooting star'},{x:125,y:355,r:26,label:'cabin window'},
+   {x:618,y:385,r:30,label:'pine tree'},{x:432,y:338,r:24,label:'fire spark'},
+   {x:545,y:375,r:44,label:'tent colour'},{x:276,y:374,r:22,label:'firefly'}]},
+ {name:'6 · Space Voyage', draw:drawSpace, diffs:[
+   {x:450,y:95,r:20,label:'missing star'},{x:500,y:156,r:60,label:'planet ring'},
+   {x:250,y:250,r:52,label:'rocket moved',alt:{x:360,y:250}},{x:464,y:276,r:22,label:'astronaut heart'},
+   {x:106,y:284,r:24,label:'ufo light'},{x:316,y:407,r:26,label:'flag colour'},
+   {x:300,y:225,r:44,label:'comet'},{x:588,y:300,r:20,label:'solar panel shade'},
+   {x:180,y:394,r:16,label:'antenna light'}]},
+ {name:'7 · Market Street', draw:drawMarket, diffs:[
+   {x:349,y:166,r:24,label:'bunting flag'},{x:145,y:305,r:44,label:'stall awning'},
+   {x:355,y:312,r:22,label:'bread loaf'},{x:517,y:326,r:22,label:'blue flower'},
+   {x:276,y:406,r:26,label:'cat eyes'},{x:330,y:205,r:44,label:'balloons moved',alt:{x:90,y:210}},
+   {x:591,y:402,r:24,label:'bicycle basket'},{x:177,y:434,r:24,label:'extra barrel'},
+   {x:466,y:184,r:18,label:'lit window'}]},
+ {name:'8 · Cozy Room', draw:drawRoom, diffs:[
    {x:135,y:145,r:56,label:'day and night'},{x:385,y:100,r:22,label:'heart picture'},
    {x:520,y:105,r:34,label:'clock hands'},{x:215,y:300,r:60,label:'sofa colour'},
    {x:267,y:315,r:24,label:'blue cushion'},{x:215,y:285,r:30,label:'cat eyes'},
    {x:459,y:280,r:34,label:'lamp glow'},{x:580,y:262,r:24,label:'missing book'},
    {x:320,y:438,r:52,label:'rug colour'},{x:415,y:296,r:22,label:'tea steam'}]},
- {name:'3 · Night Camp', draw:drawNight, diffs:[
-   {x:300,y:140,r:22,label:'missing star'},{x:532,y:90,r:34,label:'moon phase'},
-   {x:280,y:95,r:44,label:'shooting star'},{x:125,y:355,r:26,label:'cabin window'},
-   {x:618,y:385,r:30,label:'pine tree'},{x:432,y:338,r:24,label:'fire spark'},
-   {x:545,y:375,r:44,label:'tent colour'},{x:276,y:374,r:22,label:'firefly'}]},
- {name:'4 · Seaside', draw:drawSea, diffs:[
-   {x:200,y:150,r:24,label:'third bird'},{x:300,y:275,r:52,label:'boat moved',alt:{x:430,y:275}},
-   {x:315,y:262,r:30,label:'sail colour',alt:{x:445,y:262}},{x:160,y:180,r:36,label:'lighthouse beam'},
-   {x:466,y:375,r:44,label:'umbrella colour'},{x:90,y:462,r:20,label:'starfish colour'},
-   {x:251,y:455,r:24,label:'bucket'}]},
- {name:'5 · Autumn Park', draw:drawAutumn, diffs:[
-   {x:520,y:325,r:44,label:'tree turned green'},{x:90,y:462,r:28,label:'leaf pile'},
-   {x:431,y:366,r:22,label:'squirrel acorn'},{x:600,y:452,r:22,label:'pumpkin'},
-   {x:199,y:289,r:24,label:'lamp light'},{x:480,y:150,r:30,label:'kite colour'},
-   {x:129,y:326,r:20,label:'scarecrow heart'}]},
- {name:'6 · Winter Cabin', draw:drawWinter, diffs:[
-   {x:500,y:300,r:20,label:'door wreath'},{x:180,y:355,r:40,label:'snowman outfit'},
-   {x:350,y:380,r:32,label:'pine tree'},{x:120,y:448,r:40,label:'cat moved',alt:{x:470,y:448}},
-   {x:501,y:431,r:24,label:'sled gift'}]},
- {name:'7 · Market Street', draw:drawMarket, diffs:[
-   {x:349,y:166,r:24,label:'bunting flag'},{x:145,y:305,r:44,label:'stall awning'},
-   {x:355,y:312,r:22,label:'bread loaf'},{x:517,y:326,r:22,label:'blue flower'},
-   {x:276,y:406,r:26,label:'cat eyes'},{x:330,y:205,r:44,label:'balloons moved',alt:{x:90,y:210}},
-   {x:591,y:402,r:24,label:'bicycle basket'},{x:177,y:434,r:24,label:'extra barrel'}]},
- {name:'8 · Space Voyage', draw:drawSpace, diffs:[
-   {x:450,y:95,r:20,label:'missing star'},{x:500,y:156,r:60,label:'planet ring'},
-   {x:250,y:250,r:52,label:'rocket moved',alt:{x:360,y:250}},{x:464,y:276,r:22,label:'astronaut heart'},
-   {x:106,y:284,r:24,label:'ufo light'},{x:316,y:407,r:26,label:'flag colour'},
-   {x:300,y:225,r:44,label:'comet'}]},
 ];
 
 // ---------- game state ----------
@@ -647,7 +704,8 @@ function pick(x,y){
   for(let i=0;i<diffs.length;i++){
     if(found.has(i)) continue;
     const d=diffs[i];
-    const hit = Math.hypot(x-d.x,y-d.y)<=d.r+8 || (d.alt && Math.hypot(x-d.alt.x,y-d.alt.y)<=d.r+8);
+    const tol = Math.max(2, 11-levelIdx*1.3);
+    const hit = Math.hypot(x-d.x,y-d.y)<=d.r+tol || (d.alt && Math.hypot(x-d.alt.x,y-d.alt.y)<=d.r+tol);
     if(hit){
       found.add(i); burst(d.x,d.y); sfx.good();
       const pts=100*streak; score+=pts; streak=Math.min(5,streak+1);
@@ -690,6 +748,8 @@ function drawPanel(c,v,t){
   c.save();
   if(shake>0){ c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake); }
   cur().draw(c,v,t);
+  c.drawImage(grainCanvas,0,0);
+  const vg=c.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.95); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(10,16,30,.16)'); c.fillStyle=vg; c.fillRect(0,0,W,H);
   // found rings
   found.forEach(i=>{ const d=cur().diffs[i];
     const s = (v===1 && d.alt) ? d.alt : d;
@@ -761,9 +821,9 @@ function applyShot(){
   if(!shotMode) return;
   if(shotMode==='start'){ loadLevel(0); }
   else if(shotMode==='play'){ loadLevel(0); [0,3,6].forEach(i=>found.add(i)); score=320; streak=3; updateHud(); }
-  else if(shotMode==='room'){ loadLevel(1); [0,2,5,8].forEach(i=>found.add(i)); score=540; updateHud(); }
-  else if(shotMode==='winter'){ loadLevel(5); [1,3].forEach(i=>found.add(i)); score=260; updateHud(); }
-  else if(shotMode==='space'){ loadLevel(7); [1,2,5].forEach(i=>found.add(i)); score=410; updateHud(); }
+  else if(shotMode==='room'){ loadLevel(7); [0,2,5,8].forEach(i=>found.add(i)); score=540; updateHud(); }
+  else if(shotMode==='winter'){ loadLevel(0); [1,3].forEach(i=>found.add(i)); score=260; updateHud(); }
+  else if(shotMode==='space'){ loadLevel(5); [1,2,5].forEach(i=>found.add(i)); score=410; updateHud(); }
   else if(shotMode==='end'){ loadLevel(0); cur().diffs.forEach((d,i)=>found.add(i)); score=980; updateHud(); winLevel(); }
   timerOn=false;
 }
